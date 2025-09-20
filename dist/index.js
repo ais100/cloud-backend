@@ -1,0 +1,23 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = __importDefault(require("express"));
+const productRoutes_1 = __importDefault(require("./routes/productRoutes"));
+const errorHandler_1 = __importDefault(require("./middleware/errorHandler"));
+const logger_1 = __importDefault(require("./utils/logger"));
+const app = (0, express_1.default)();
+app.use(express_1.default.json());
+const port = 3001;
+// API Routes
+app.use('/api/products', productRoutes_1.default);
+// Root endpoint
+app.get('/', (req, res) => {
+    res.send('Hello, GrocerEase Backend!');
+});
+// Error Handler
+app.use(errorHandler_1.default);
+app.listen(port, () => {
+    logger_1.default.info(`Server is running at http://localhost:${port}`);
+});
