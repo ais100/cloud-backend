@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import prisma from '../db';
 
 export const createProductSchema = z.object({
   body: z.object({
@@ -18,12 +17,12 @@ export const updateProductSchema = z.object({
     stockQuantity: z.number().int().min(0, 'Stock quantity cannot be negative').optional(),
   }),
   params: z.object({
-    id: z.string().regex(/^[0-9]+$/, 'ID must be a number'),
+    id: z.cuid({ message: 'Invalid CUID' }),
   }),
 });
 
 export const productIdSchema = z.object({
   params: z.object({
-    id: z.string().regex(/^[0-9]+$/, 'ID must be a number'),
+    id: z.cuid({ message: 'Invalid CUID' }),
   }),
 });

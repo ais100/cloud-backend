@@ -8,6 +8,7 @@ import {
   productIdSchema,
 } from '../validations/productValidation';
 import { sendSuccess } from '../utils/response';
+import { NotFoundError } from '../utils/errors';
 
 const router = Router();
 
@@ -27,14 +28,13 @@ router.get(
   asyncHandler(async (req, res) => {
     const { id } = req.params;
     const product = await prisma.product.findUnique({
-      where: { id: Number(id) },
+      where: { id },
     });
 
-    if (product) {
-      sendSuccess(res, product);
-    } else {
-      res.status(404).send('Product not found'); // Or use sendError
+    if (!product) {
+      throw new NotFoundError('Product not found');
     }
+    sendSuccess(res, product);
   })
 );
 
@@ -57,7 +57,7 @@ router.put(
   asyncHandler(async (req, res) => {
     const { id } = req.params;
     const updatedProduct = await prisma.product.update({
-      where: { id: Number(id) },
+      where: { id },
       data: req.body,
     });
     sendSuccess(res, updatedProduct);
@@ -71,7 +71,7 @@ router.delete(
   asyncHandler(async (req, res) => {
     const { id } = req.params;
     await prisma.product.delete({
-      where: { id: Number(id) },
+      where: { id },
     });
     sendSuccess(res, null, 204);
   })

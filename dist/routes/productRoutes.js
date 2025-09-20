@@ -28,7 +28,7 @@ router.get('/', (0, express_async_handler_1.default)((req, res) => __awaiter(voi
 router.get('/:id', (0, validate_1.default)(productValidation_1.productIdSchema), (0, express_async_handler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { id } = req.params;
     const product = yield db_1.default.product.findUnique({
-        where: { id: Number(id) },
+        where: { id },
     });
     if (product) {
         (0, response_1.sendSuccess)(res, product);
@@ -48,7 +48,7 @@ router.post('/', (0, validate_1.default)(productValidation_1.createProductSchema
 router.put('/:id', (0, validate_1.default)(productValidation_1.updateProductSchema), (0, express_async_handler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { id } = req.params;
     const updatedProduct = yield db_1.default.product.update({
-        where: { id: Number(id) },
+        where: { id },
         data: req.body,
     });
     (0, response_1.sendSuccess)(res, updatedProduct);
@@ -57,7 +57,7 @@ router.put('/:id', (0, validate_1.default)(productValidation_1.updateProductSche
 router.delete('/:id', (0, validate_1.default)(productValidation_1.productIdSchema), (0, express_async_handler_1.default)((req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { id } = req.params;
     yield db_1.default.product.delete({
-        where: { id: Number(id) },
+        where: { id },
     });
     (0, response_1.sendSuccess)(res, null, 204);
 })));

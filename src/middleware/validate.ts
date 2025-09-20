@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodObject, ZodError } from 'zod';
+import { ZodObject } from 'zod';
 
 const validate = (schema: ZodObject<any>) => async (req: Request, res: Response, next: NextFunction) => {
   console.log('Validate middleware: Executing...');

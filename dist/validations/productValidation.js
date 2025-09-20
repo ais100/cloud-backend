@@ -18,11 +18,11 @@ exports.updateProductSchema = zod_1.z.object({
         stockQuantity: zod_1.z.number().int().min(0, 'Stock quantity cannot be negative').optional(),
     }),
     params: zod_1.z.object({
-        id: zod_1.z.string().regex(/^[0-9]+$/, 'ID must be a number'),
+        id: zod_1.z.string().cuid('Invalid CUID'),
     }),
 });
 exports.productIdSchema = zod_1.z.object({
     params: zod_1.z.object({
-        id: zod_1.z.string().regex(/^[0-9]+$/, 'ID must be a number'),
+        id: zod_1.z.string().cuid('Invalid CUID'),
     }),
 });

@@ -1,6 +1,6 @@
 -- CreateTable
 CREATE TABLE "public"."Product" (
-    "id" SERIAL NOT NULL,
+    "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "sku" TEXT NOT NULL,
     "price" DECIMAL(10,2) NOT NULL,
