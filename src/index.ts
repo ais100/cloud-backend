@@ -1,5 +1,7 @@
 import express, { Request, Response } from 'express';
 import productRoutes from './routes/productRoutes';
+import authRoutes from './routes/authRoutes';
+import userRoutes from './routes/userRoutes';
 import errorHandler from './middleware/errorHandler';
 import logger from './utils/logger';
 import helmet from 'helmet';
@@ -11,6 +13,8 @@ const port = 3001;
 
 // API Routes
 app.use('/api/v1/products', productRoutes);
+app.use('/api/v1/auth', authRoutes);
+app.use('/api/v1/users', userRoutes);
 
 // Root endpoint
 app.get('/', (req: Request, res: Response) => {

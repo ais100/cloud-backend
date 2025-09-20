@@ -9,6 +9,7 @@ import {
 } from '../validations/productValidation';
 import { sendSuccess } from '../utils/response';
 import { NotFoundError } from '../utils/errors';
+import { authenticate, authorize } from '../middleware/auth';
 
 const router = Router();
 
@@ -18,6 +19,15 @@ router.get(
   asyncHandler(async (req, res) => {
     const products = await prisma.product.findMany();
     sendSuccess(res, products);
+  })
+);
+
+// Protected route for testing authentication (MUST BE BEFORE /:id routes)
+router.get(
+  '/protected-info',
+  authenticate,
+  asyncHandler(async (req, res) => {
+    sendSuccess(res, { message: 'You have access to protected info!', user: req.user });
   })
 );
 
@@ -41,6 +51,8 @@ router.get(
 // POST a new product
 router.post(
   '/',
+  authenticate,
+  authorize(['product:create']),
   validate(createProductSchema),
   asyncHandler(async (req, res) => {
     const newProduct = await prisma.product.create({
@@ -64,7 +76,7 @@ router.put(
   })
 );
 
-// DELETE a product
+// DELETE to update a product
 router.delete(
   '/:id',
   validate(productIdSchema),
