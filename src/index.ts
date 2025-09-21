@@ -8,7 +8,7 @@ import helmet from 'helmet';
 
 const app = express();
 app.use(express.json());
-app.use(helmet()); // Add Helmet middleware here
+app.use(helmet());
 const port = 3001;
 
 // API Routes

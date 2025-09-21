@@ -13,62 +13,9 @@ describe('User API', () => {
   const regularUserPassword = 'regularpassword';
 
   beforeAll(async () => {
-    // Clear database for users, roles, permissions, respecting foreign key constraints
-    await prisma.userRole.deleteMany();
-    await prisma.rolePermission.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.role.deleteMany();
-    await prisma.permission.deleteMany();
-
-    // Create default roles
-    const adminRole = await prisma.role.upsert({
-      where: { name: 'admin' },
-      update: {},
-      create: {
-        name: 'admin',
-        description: 'Administrator role with full access',
-      },
-    });
-
-    const userRole = await prisma.role.upsert({
-      where: { name: 'user' },
-      update: {},
-      create: {
-        name: 'user',
-        description: 'Standard user role',
-      },
-    });
-
-    // Create permissions
-    const permissions = [
-      { name: 'product:create', description: 'Create products' },
-      { name: 'product:read', description: 'Read products' },
-      { name: 'product:update', description: 'Update products' },
-      { name: 'product:delete', description: 'Delete products' },
-      { name: 'user:manage', description: 'Manage users (create, read, update, delete)' },
-      { name: 'role:manage', description: 'Manage roles and permissions' },
-    ];
-
-    for (const p of permissions) {
-      await prisma.permission.upsert({
-        where: { name: p.name },
-        update: {},
-        create: p,
-      });
-    }
-
-    // Assign all permissions to admin role
-    const allPermissions = await prisma.permission.findMany();
-    for (const perm of allPermissions) {
-      await prisma.rolePermission.upsert({
-        where: { roleId_permissionId: { roleId: adminRole.id, permissionId: perm.id } },
-        update: {},
-        create: {
-          roleId: adminRole.id,
-          permissionId: perm.id,
-        },
-      });
-    }
+    // Fetch roles created by global setup
+    const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'admin' } });
+    const userRole = await prisma.role.findUniqueOrThrow({ where: { name: 'user' } });
 
     const hashedPasswordAdmin = await bcrypt.hash(adminPassword, 10);
     const hashedPasswordRegular = await bcrypt.hash(regularUserPassword, 10);
@@ -84,8 +31,10 @@ describe('User API', () => {
     });
 
     // Assign admin role to admin user
-    await prisma.userRole.create({
-      data: {
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: adminUser.id, roleId: adminRole.id } },
+      update: {},
+      create: {
         userId: adminUser.id,
         roleId: adminRole.id,
       },
@@ -102,8 +51,10 @@ describe('User API', () => {
     });
 
     // Assign user role to regular user
-    await prisma.userRole.create({
-      data: {
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: regularUser.id, roleId: userRole.id } },
+      update: {},
+      create: {
         userId: regularUser.id,
         roleId: userRole.id,
       },

@@ -2,33 +2,14 @@ import prisma from './src/db';
 import bcrypt from 'bcryptjs';
 
 module.exports = async () => {
-  console.log('Global setup: Clearing and seeding database...');
 
   try {
-    // Clear database in correct order to avoid foreign key constraints
-    console.log('Truncating UserRole...');
     await prisma.$executeRaw`TRUNCATE TABLE "UserRole" RESTART IDENTITY CASCADE;`;
-    console.log('UserRole truncated.');
-
-    console.log('Truncating RolePermission...');
     await prisma.$executeRaw`TRUNCATE TABLE "RolePermission" RESTART IDENTITY CASCADE;`;
-    console.log('RolePermission truncated.');
-
-    console.log('Truncating Product...');
     await prisma.$executeRaw`TRUNCATE TABLE "Product" RESTART IDENTITY CASCADE;`;
-    console.log('Product truncated.');
-
-    console.log('Truncating User...');
     await prisma.$executeRaw`TRUNCATE TABLE "User" RESTART IDENTITY CASCADE;`;
-    console.log('User truncated.');
-
-    console.log('Truncating Role...');
     await prisma.$executeRaw`TRUNCATE TABLE "Role" RESTART IDENTITY CASCADE;`;
-    console.log('Role truncated.');
-
-    console.log('Truncating Permission...');
     await prisma.$executeRaw`TRUNCATE TABLE "Permission" RESTART IDENTITY CASCADE;`;
-    console.log('Permission truncated.');
 
     // Create default roles
     const adminRole = await prisma.role.upsert({

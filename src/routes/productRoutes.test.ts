@@ -8,72 +8,28 @@ describe('Product API', () => {
   let adminToken: string; // Added adminToken
 
   beforeAll(async () => {
-    // Clear database before tests
-    await prisma.userRole.deleteMany();
-    await prisma.rolePermission.deleteMany();
-    await prisma.product.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.role.deleteMany();
-    await prisma.permission.deleteMany();
-
-    // Create admin role
-    const adminRole = await prisma.role.create({
-      data: {
-        name: 'admin',
-        description: 'Administrator role with full access',
-      },
-    });
-
-    // Create regular user role
-    const userRole = await prisma.role.create({
-      data: {
-        name: 'user',
-        description: 'Standard user role',
-      },
-    });
-
-    // Create permissions
-    const permissions = [
-      { name: 'product:create', description: 'Create products' },
-      { name: 'product:read', description: 'Read products' },
-      { name: 'product:update', description: 'Update products' },
-      { name: 'product:delete', description: 'Delete products' },
-      { name: 'user:manage', description: 'Manage users (create, read, update, delete)' },
-      { name: 'role:manage', description: 'Manage roles and permissions' },
-    ];
-
-    for (const p of permissions) {
-      await prisma.permission.create({
-        data: p,
-      });
-    }
-
-    // Assign all permissions to admin role
-    const allPermissions = await prisma.permission.findMany();
-    for (const perm of allPermissions) {
-      await prisma.rolePermission.create({
-        data: {
-          roleId: adminRole.id,
-          permissionId: perm.id,
-        },
-      });
-    }
+    // Fetch roles created by global setup
+    const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'admin' } });
 
     // Create admin user with unique email
     const adminEmail = 'admin_products@example.com';
     const adminPassword = 'adminpassword';
     const hashedPassword = await bcrypt.hash(adminPassword, 10);
 
-    const adminUser = await prisma.user.create({
-      data: {
+    const adminUser = await prisma.user.upsert({
+      where: { email: adminEmail },
+      update: { passwordHash: hashedPassword },
+      create: {
         email: adminEmail,
         passwordHash: hashedPassword,
       },
     });
 
     // Assign admin role to admin user
-    await prisma.userRole.create({
-      data: {
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: adminUser.id, roleId: adminRole.id } },
+      update: {},
+      create: {
         userId: adminUser.id,
         roleId: adminRole.id,
       },
@@ -82,7 +38,6 @@ describe('Product API', () => {
     // Login admin user
     const adminLoginRes = await request(app).post('/api/v1/auth/login').send({ email: adminEmail, password: adminPassword });
     adminToken = adminLoginRes.body.data.token;
-
   });
 
   afterAll(async () => {
@@ -162,31 +117,9 @@ describe('Authentication API', () => {
   let authToken: string;
 
   beforeAll(async () => {
-    // Ensure users are cleared before authentication tests
-    await prisma.userRole.deleteMany();
-    await prisma.rolePermission.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.role.deleteMany();
-    await prisma.permission.deleteMany();
-
-    // Create default roles
-    await prisma.role.upsert({
-      where: { name: 'admin' },
-      update: {},
-      create: {
-        name: 'admin',
-        description: 'Administrator role with full access',
-      },
-    });
-
-    await prisma.role.upsert({
-      where: { name: 'user' },
-      update: {},
-      create: {
-        name: 'user',
-        description: 'Standard user role',
-      },
-    });
+    // Ensure roles exist for authentication tests (created by global setup)
+    await prisma.role.findUniqueOrThrow({ where: { name: 'admin' } });
+    await prisma.role.findUniqueOrThrow({ where: { name: 'user' } });
   });
 
   it('should register a new user', async () => {
@@ -283,77 +216,50 @@ describe('Product API Authorization', () => {
   const regularUserPassword = 'regularpassword';
 
   beforeAll(async () => {
-    // Clear database, respecting foreign key constraints
-    await prisma.userRole.deleteMany();
-    await prisma.rolePermission.deleteMany();
-    await prisma.product.deleteMany();
-    await prisma.user.deleteMany();
-    await prisma.role.deleteMany();
-    await prisma.permission.deleteMany();
+    // Fetch roles created by global setup
+    const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'admin' } });
+    const userRole = await prisma.role.findUniqueOrThrow({ where: { name: 'user' } });
 
-    // Create default roles
-    const adminRole = await prisma.role.upsert({
-      where: { name: 'admin' },
-      update: {},
-      create: {
-        name: 'admin',
-        description: 'Administrator role with full access',
-      },
-    });
-
-    const userRole = await prisma.role.upsert({
-      where: { name: 'user' },
-      update: {},
-      create: {
-        name: 'user',
-        description: 'Standard user role',
-      },
-    });
-
-    // Create permissions
-    const permissions = [
-      { name: 'product:create', description: 'Create products' },
-      { name: 'product:read', description: 'Read products' },
-      { name: 'product:update', description: 'Update products' },
-      { name: 'product:delete', description: 'Delete products' },
-      { name: 'user:manage', description: 'Manage users (create, read, update, delete)' },
-      { name: 'role:manage', description: 'Manage roles and permissions' },
-    ];
-
-    for (const p of permissions) {
-      await prisma.permission.create({
-        data: p,
-      });
-    }
-
-    // Assign all permissions to admin role
-    const allPermissions = await prisma.permission.findMany();
-    for (const perm of allPermissions) {
-      await prisma.rolePermission.create({
-        data: {
-          roleId: adminRole.id,
-          permissionId: perm.id,
-        },
-      });
-    }
-
-    const adminEmail = 'admin@example.com';
-    const adminPassword = 'adminpassword';
-    const hashedPassword = await bcrypt.hash(adminPassword, 10);
+    const hashedPasswordAdmin = await bcrypt.hash(adminPassword, 10);
+    const hashedPasswordRegular = await bcrypt.hash(regularUserPassword, 10);
 
     // Create admin user
-    const adminUser = await prisma.user.create({
-      data: {
+    const adminUser = await prisma.user.upsert({
+      where: { email: adminEmail },
+      update: { passwordHash: hashedPasswordAdmin },
+      create: {
         email: adminEmail,
-        passwordHash: hashedPassword,
+        passwordHash: hashedPasswordAdmin,
       },
     });
 
     // Assign admin role to admin user
-    await prisma.userRole.create({
-      data: {
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: adminUser.id, roleId: adminRole.id } },
+      update: {},
+      create: {
         userId: adminUser.id,
         roleId: adminRole.id,
+      },
+    });
+
+    // Create regular user
+    const regularUser = await prisma.user.upsert({
+      where: { email: regularUserEmail },
+      update: { passwordHash: hashedPasswordRegular },
+      create: {
+        email: regularUserEmail,
+        passwordHash: hashedPasswordRegular,
+      },
+    });
+
+    // Assign user role to regular user
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: regularUser.id, roleId: userRole.id } },
+      update: {},
+      create: {
+        userId: regularUser.id,
+        roleId: userRole.id,
       },
     });
 
@@ -361,8 +267,7 @@ describe('Product API Authorization', () => {
     const adminLoginRes = await request(app).post('/api/v1/auth/login').send({ email: adminEmail, password: adminPassword });
     adminToken = adminLoginRes.body.data.token;
 
-    // Register and login a regular user (who will get the default 'user' role from seed)
-    await request(app).post('/api/v1/auth/register').send({ email: regularUserEmail, password: regularUserPassword });
+    // Login regular user
     const regularUserLoginRes = await request(app).post('/api/v1/auth/login').send({ email: regularUserEmail, password: regularUserPassword });
     regularUserToken = regularUserLoginRes.body.data.token;
   });
